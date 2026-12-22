@@ -32,6 +32,7 @@ Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; Flags: un
 Name: "startup"; Description: "Iniciar o Barvy minimizado ao entrar no Windows"; Flags: unchecked
 
 [Files]
+Source: "obj\Glass2026.4\ExplorerTAP.dll"; DestDir: "{app}\Glass2026.4"; Flags: onlyifdoesntexist uninsrestartdelete
 Source: "LICENSE.txt"; DestDir: "{app}"
 Source: "obj\Barvy.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"

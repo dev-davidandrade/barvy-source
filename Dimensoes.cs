@@ -36,19 +36,19 @@ partial class Barvy {
  bool watchDisplays;
  string topology;
  readonly DispatcherTimer displaySettle=new DispatcherTimer();
- // Explorer and TranslucentTB may finish rebuilding at different times.
- static readonly int[] refreshDelays={800,2200,4500};
+ // Explorer and the taskbar visuals may finish rebuilding at different times.
+ static readonly int[] refreshDelays={800,2200,4500,9000,18000};
  int refreshStep;
  DateTime nextCheck;
  int coveredChecks,repairs;
- void CheckSecondary(){
-  if(!nativeIcons||applied==null||surfaces.Count<2||DateTime.UtcNow<nextCheck)return;
+ void CheckTransparency(){
+  if(!nativeIcons||applied==null||surfaces.Count==0||DateTime.UtcNow<nextCheck)return;
   nextCheck=DateTime.UtcNow.AddSeconds(5);
-  if(!Bar.HasTransparencyProvider)return;
+  if(Bar.ExternalGlass)return;
   bool covered=false;
   foreach(var pair in surfaces){
    var v=pair.Value;
-   if(pair.Key!=Bar.Shell&&v.Applied!=null&&v.Applied.Texture&&v.Applied.Alpha>=.8&&v.Layer.BackgroundCovered(v.Frame)){
+   if(v.Applied!=null&&v.Applied.Texture&&v.Applied.Alpha>=.8&&v.Layer.BackgroundCovered(v.Frame)){
     covered=true;break;
    }
   }
@@ -56,24 +56,24 @@ partial class Barvy {
   if(++coveredChecks<2){nextCheck=DateTime.UtcNow.AddMilliseconds(900);return;}
   coveredChecks=0;
   if(repairs++<2){
-   Bar.NotifyTransparency();
+   SyncGlass(true);
    nextCheck=DateTime.UtcNow.AddSeconds(8);
   }else{
-   Status("A barra secundária parece opaca. Confira a transparência do Windows e do TranslucentTB.");
+   Status("A barra parece opaca. Reaplique o tema para tentar novamente.");
    nextCheck=DateTime.UtcNow.AddMinutes(1);
   }
  }
  void ScheduleTransparency(){
   coveredChecks=repairs=0;nextCheck=DateTime.UtcNow.AddSeconds(2);
   displaySettle.Stop();refreshStep=0;
-  if(closing||applied==null||Screen.AllScreens.Length<2)return;
+  if(closing||applied==null)return;
   displaySettle.Interval=TimeSpan.FromMilliseconds(refreshDelays[0]);
   displaySettle.Start();
  }
  void RefreshTransparency(){
   displaySettle.Stop();
-  if(closing||applied==null||Screen.AllScreens.Length<2)return;
-  Bar.NotifyTransparency();
+  if(closing||applied==null)return;
+  SyncGlass(true);
   if(++refreshStep>=refreshDelays.Length)return;
   displaySettle.Interval=TimeSpan.FromMilliseconds(refreshDelays[refreshStep]);
   displaySettle.Start();

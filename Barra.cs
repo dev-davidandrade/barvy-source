@@ -33,16 +33,14 @@ partial class Bar : Window {
  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr ctx);
  public static void Dpi(){SetThreadDpiAwarenessContext(new IntPtr(-4));}
- [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h,uint msg,IntPtr w,IntPtr l);
  // Explorer can create the secondary tray after the initial display event.
- // Replay the display notification only to a running TranslucentTB worker.
  internal static bool SecondaryTray(IntPtr window){
   if(window==IntPtr.Zero)return false;
   var name=new System.Text.StringBuilder(64);
   GetClassName(window,name,name.Capacity);
   return name.ToString()=="Shell_SecondaryTrayWnd";
  }
- internal static bool HasTransparencyProvider {get{return FindWindow("TTB_WorkerWindow",null)!=IntPtr.Zero;}}
+ internal static bool ExternalGlass {get{return FindWindow("TTB_WorkerWindow",null)!=IntPtr.Zero;}}
  // Compare a short line of taskbar background, never store or export pixels.
  internal static bool CoveredLine(byte[] expected,byte[] visible){
   int matches=0,detail=0,flat=0;
@@ -80,20 +78,6 @@ partial class Bar : Window {
    }
   }catch(System.ComponentModel.Win32Exception){return false;}
   return CoveredLine(expected,actual);
- }
- internal static void NotifyTransparency(){
-  var worker=FindWindow("TTB_WorkerWindow",null);
-  if(worker==IntPtr.Zero)return;
-  bool ready=false;
-  var primary=Shell;
-  foreach(var tray in Shells()){
-   RectPx bounds;
-   if(tray!=primary&&Measure(tray,out bounds)){ready=true;break;}
-  }
-  if(!ready)return;
-  var screen=System.Windows.Forms.Screen.PrimaryScreen;
-  if(screen==null)return;
-  PostMessage(worker,0x007E,(IntPtr)screen.BitsPerPixel,(IntPtr)(screen.Bounds.Width|(screen.Bounds.Height<<16)));
  }
  public static IntPtr Shell {get{return FindWindow("Shell_TrayWnd",null);}}
  public static bool MeasureBar(out RectPx r){

@@ -11,8 +11,8 @@ using System.Reflection;
 using Microsoft.Win32;
 using System.Collections.Generic;
 
-[assembly: AssemblyVersion("0.8.16.0")]
-[assembly: AssemblyFileVersion("0.8.16.0")]
+[assembly: AssemblyVersion("0.8.17.0")]
+[assembly: AssemblyFileVersion("0.8.17.0")]
 [assembly: AssemblyProduct("Barvy")]
 [assembly: AssemblyCompany("David Daniel")]
 [assembly: AssemblyTitle("Barvy")]
@@ -176,7 +176,7 @@ partial class Barvy {
    Refresh();
   }
   if(applied!=null)SyncBars();
-  if(watchDisplays){CheckDisplays();CheckSecondary();}
+  if(watchDisplays){CheckDisplays();CheckTransparency();}
   if(page==4&&monitorList!=MonitorList())Go(4);
  }
  void ApplyAll(){
@@ -192,7 +192,7 @@ partial class Barvy {
  }
  void FinishApply(){
   saveChanges.Stop();Tick();
-  if(watchDisplays&&System.Windows.Forms.Screen.AllScreens.Length>1)Bar.NotifyTransparency();
+  SyncGlass(true);ScheduleTransparency();
   if(page==0)Go(0);
   E<Button>("Restore").IsEnabled=true;SaveState();
  }
@@ -200,7 +200,7 @@ partial class Barvy {
  void Restore(bool resetSizes){
   renderChanges.Stop();saveChanges.Stop();needsPixels=false;appliedFrame=null;
   displaySettle.Stop();
-  if(resetSizes)ResetSizes();applied=null;CloseLayers();previous=null;if(page==4||page==0)Go(page);else Refresh();E<Button>("Restore").IsEnabled=false;
+  if(resetSizes)ResetSizes();applied=null;CloseLayers();SyncGlass(true);previous=null;if(page==4||page==0)Go(page);else Refresh();E<Button>("Restore").IsEnabled=false;
   Status("Barra restaurada. Sua textura continua na coleção.");SaveState();
  }
  void Import(){
@@ -256,7 +256,7 @@ partial class Barvy {
   nav.Children.Add(new Border{Height=1,Background=B("#43495C"),Margin=new Thickness(11,13,11,17)});
   Nav(nav,"\uE74E","Exportar PNG",Export,false);
   Nav(foot,"\uE946","Sobre",delegate{Go(2);},page==2);
-  var v=T("Protótipo 0.8.16",13,false,"#B6C1D7");v.Margin=new Thickness(50,0,0,0);foot.Children.Add(v);
+  var v=T("Protótipo 0.8.17",13,false,"#B6C1D7");v.Margin=new Thickness(50,0,0,0);foot.Children.Add(v);
   E<TextBlock>("TitleText").Text=new[]{"Temas","Ajustar imagem","Sobre o Barvy","Material da barra","Dimensões","Ícones"}[page];
   if(page==0)Gallery(choosing);else if(page==1)Adjust();else if(page==3)Materials();else if(page==4)SizePage();else if(page==5)IconsPage();else About();
   Refresh();
@@ -502,6 +502,7 @@ partial class Barvy {
  void About(){
   foreach(var item in new[]{"Como usar","Aplicar muda o tema da tela selecionada. Aplicar a todos define o tema geral e sincroniza as telas conectadas. Seguir geral remove a escolha individual desta tela. Material e Ajustar imagem atualizam a barra ao vivo.",
    "Acabamentos e monitores","A textura fica atrás da barra do Windows. A visibilidade depende da transparência da barra. O Windows controla os ícones e as notificações. Desfoque atua sobre a imagem escolhida. A prévia lateral aparece deitada.",
+   "Transparência integrada","ExplorerTAP 2026.4 do projeto TranslucentTB (GPLv3). O componente atua no Explorer enquanto o tema está ativo. Use Restaurar para retornar ao visual do Windows.",
    "David Daniel   •   GPLv3","Software livre, sem garantia. Consulte LICENSE.txt para os termos da GNU GPL v3. O último tema aplicado é restaurado ao abrir. A coleção guarda referências a arquivos locais. Remover uma imagem mantém o arquivo original."}){
    bool h=item.Length<50;var t=T(item,h?18:15,h,h?"#F5F6FF":"#BCC7DD");t.TextWrapping=TextWrapping.Wrap;t.Margin=new Thickness(0,0,0,h?5:15);body.Children.Add(t);
   }
@@ -593,7 +594,7 @@ partial class Barvy {
    closing=true;displaySettle.Stop();contrastRefresh.Stop();sizePreview.Stop();timer.Stop();renderChanges.Stop();saveChanges.Stop();
    if(!test&&applied!=null)SaveState();
    foreach(var hook in hooks)UnhookWinEvent(hook);
-   CloseLayers();
+   glass.Dispose();CloseLayers();
   };
   Status("Escolha uma textura e aplique na barra.");
   bool resume=!test&&LoadState();

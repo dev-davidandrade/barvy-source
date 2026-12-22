@@ -160,6 +160,7 @@ partial class Barvy {
   }
   foreach(var h in unused){surfaces[h].Dispose();surfaces.Remove(h);}
   if(oldExtra!=PrimaryExtra()&&page!=4)Refresh();
+  SyncGlass(false);
   Report();
  }
  string previous;
@@ -167,7 +168,7 @@ partial class Barvy {
   int count=0;string reason="Aguardando o Explorer.";
   foreach(var v in surfaces.Values)if(v.Layer.IsVisible)count++;else reason=v.Layer.Reason;
   string message=count==0?reason:"Ativo   ·   "+count+" de "+surfaces.Count+" barras   ·   "+(overrides.Count==0?Composition.Names[applied.Material]:"Por monitor");
-  if(nativeIcons&&count>0)message+="   ·   Fundo atrás da barra nativa";
+  if(nativeIcons&&count>0)message+="   ·   "+glass.Status;
   if(message!=previous){Status(message);previous=message;}
  }
 }
