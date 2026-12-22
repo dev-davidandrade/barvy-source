@@ -1,8 +1,12 @@
-﻿# Barvy · Código-fonte
+# Barvy · Código-fonte
 
-O Barvy personaliza a barra de tarefas do Windows 11 x64 com 21 temas, imagens locais, efeitos e ajustes por monitor. [Downloads e prévias](https://github.com/dev-davidandrade/barvy).
+O Barvy personaliza a barra de tarefas do Windows 11 x64 com Aurora, Horizonte e Kyoto, imagens locais, efeitos e ajustes por monitor. [Downloads e prévias](https://github.com/dev-davidandrade/barvy).
 
-**Prévia 0.8.17.** O Barvy desenha a arte atrás dos botões nativos e usa o componente ExplorerTAP do TranslucentTB para tornar transparente o fundo da barra XAML do Windows 11. Feche o aplicativo TranslucentTB antes de testar. Se ele já estiver em execução, a central indica transparência externa.
+**Prévia 0.8.18.** O Barvy desenha a arte atrás dos botões nativos e usa o componente ExplorerTAP do TranslucentTB para tornar transparente o fundo da barra XAML do Windows 11. Feche o aplicativo TranslucentTB antes de testar. Se ele já estiver em execução, a central indica transparência externa.
+
+## Temas e atualização
+
+Aurora é o padrão na primeira abertura. Os temas incluídos são carregados sob demanda ao iniciar minimizado. A central carrega a coleção ao abrir. Perfis que usavam um tema retirado passam a usar Aurora, preservando os ajustes por monitor. Os perfis desativados continuam desativados. As imagens importadas continuam vinculadas aos arquivos originais.
 
 ## Transparência integrada
 
@@ -12,7 +16,7 @@ A integração é experimental e depende da versão do Explorer. Com alto contra
 
 ## Compilar no Windows
 
-Use o PowerShell na raiz do projeto em Windows 11 x64 com .NET Framework 4.8 e WPF. Execute `.\build.ps1 -StageOnly` para gerar `obj\Barvy.exe`. Sem esse parâmetro, o script também copia o executável para a raiz do projeto. A compilação gera o ícone e monta os panoramas usando as artes em Artes. Para gerar o instalador, compile Barvy.iss com o Inno Setup 6 após gerar o executável.
+Use o PowerShell na raiz do projeto em Windows 11 x64 com .NET Framework 4.8 e WPF. Execute `.\build.ps1 -StageOnly` para gerar `obj\Barvy.exe`. Sem esse parâmetro, o script também copia o executável para a raiz do projeto. A compilação gera o ícone e monta o panorama Kyoto a partir de Artes/kyoto.png. Para gerar o instalador, compile Barvy.iss com o Inno Setup 6 após gerar o executável.
 
 A primeira compilação baixa o [ZIP portátil x64 oficial 2026.4](https://github.com/TranslucentTB/TranslucentTB/releases/tag/2026.4), confere o SHA-256 e extrai somente ExplorerTAP.dll. Para compilar offline, coloque o ZIP em `obj\TranslucentTB-portable-x64-2026.4.zip` antes de executar o script. Ao copiar o executável, mantenha a pasta `Glass2026.4` ao lado dele. O instalador já faz isso.
 

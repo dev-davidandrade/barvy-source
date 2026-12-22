@@ -97,7 +97,11 @@ partial class Barvy {
    topology=null;monitorList=null;Tick();
   }));
  }
+ DateTime nextTopology;
  void CheckDisplays(){
+  // Display notifications invalidate topology immediately. Poll as a fallback.
+  if(topology!=null&&DateTime.UtcNow<nextTopology)return;
+  nextTopology=DateTime.UtcNow.AddSeconds(2);
   string current=Topology();
   if(current==topology)return;
   topology=current;displayIds.Clear();

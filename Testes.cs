@@ -68,7 +68,7 @@ partial class Barvy {
   }
   CommitChange();Restore();
   var original=selected;
-  var imported=new Theme("sample",original.Source,4){FileName=Path.GetFullPath("obj/Seigaiha.png")};
+  var imported=new Theme("sample",original.Source,4){FileName=Path.GetFullPath("obj/Aurora.png")};
   themes.Insert(0,imported);
   Choose(imported);selected.Band=.31;selected.Transparency=.62;selected.BaseMode=2;selected.Glow=Colors.Orange;selected.Custom=Colors.Teal;selected.Mirror=true;selected.Material=5;selected.Power=.29;selected.Alpha=.62;
   profile=Path.GetFullPath("obj/test-profile.xml");
@@ -88,8 +88,8 @@ partial class Barvy {
   Require(LoadState()&&Hidden(original)&&Hidden(selected),"persist hidden themes");
   ChangeVisibility(original);Require(!Hidden(original),"unhide");
   RemoveImage(selected);Require(hidden.Count==0,"clear hidden import");
-  Require(themes.Count==21&&File.Exists(imported.FileName),"remove");
-  RemoveImage(original);Require(themes.Count==21,"builtins");
+  Require(themes.Count==3&&File.Exists(imported.FileName),"remove");
+  RemoveImage(original);Require(themes.Count==3,"builtins");
   Require(!LoadState(),"restore disabled");
   testing=true;selected=themes[0];selected.Band=selected.Transparency=0;selected.Mirror=false;selected.Material=0;selected.Alpha=.9;Status("Escolha uma textura e aplique na barra.");
  }
@@ -217,7 +217,7 @@ partial class Barvy {
   log.Add("Contrast light/dark + untouched background OK");
   if(nativeIcons&&Environment.GetEnvironmentVariable("BARVY_ICON_QA")=="1"){
    hooks.Clear();Watch();
-   selected=themes.Find(t=>t.Name=="Sakura").Copy();selected.Mode=5;selected.Alpha=1;
+   selected=themes.Find(t=>t.Name=="Kyoto").Copy();selected.Mode=5;selected.Alpha=1;
    System.Diagnostics.Process probe=null;
    try{
     iconContrast=false;adaptiveContrast=true;Apply();Pump(600);
@@ -250,7 +250,7 @@ partial class Barvy {
   }
   if(nativeIcons&&Environment.GetEnvironmentVariable("BARVY_CONTRAST_QA")=="1"){
    try{
-    foreach(string name in new[]{"Sakura","Singularidade"}){
+    foreach(string name in new[]{"Kyoto","Horizonte"}){
      selected=themes.Find(t=>t.Name==name).Copy();selected.Mode=5;selected.Alpha=1;
      foreach(bool enabled in new[]{false,true}){
       adaptiveContrast=enabled;Apply();Pump(550);Tick();
@@ -474,6 +474,12 @@ partial class Barvy {
  }
  void Test(){
   timer.Stop();
+  Require(themes.Count==3&&selected.Name=="Aurora"&&themes[1].Name=="Horizonte"&&themes[2].Name=="Kyoto","starter themes");
+  var legacy=new System.Xml.Linq.XElement("legacy");WriteStyle(legacy,selected);
+  legacy.Element("style").SetAttributeValue("id","Retired");
+  Require(ReadStyle(legacy).Name=="Aurora","retired theme");
+  legacy.Element("style").SetAttributeValue("id",Path.GetFullPath("obj/missing.png"));
+  Require(ReadStyle(legacy)==null,"missing import");
   var log=new List<string>();CheckBlur(log);
   var savedIcons=new System.Xml.Linq.XElement("test");
   AppIcons.Set("test.vms","camera");AppIcons.Save(savedIcons);
@@ -500,7 +506,7 @@ partial class Barvy {
    var strip=t.Render(width,height);Art.Save(strip,"obj/"+t.Name+".png");
    Require(Art.Load("obj/"+t.Name+".png").PixelWidth==width,"PNG");
   }
-  var sky=themes.Find(t=>t.Name=="Singularidade").Render(2560,48);
+  var sky=ContrastFrame(Art.Draw(2560,48,g=>g.DrawRectangle(Brushes.White,null,new Rect(0,0,2560,48))),Colors.Black,0,48,200,false,1.5);
   var clock=new byte[70*34*4];
   sky.CopyPixels(new Int32Rect(2474,7,70,34),clock,280,0);
   for(int i=0;i<clock.Length;i+=4)Require(clock[i+2]*3+clock[i+1]*6+clock[i]<1100&&clock[i+3]>=225,"clock contrast");
@@ -530,7 +536,7 @@ partial class Barvy {
   }
   Require(endsFade[3]==255&&endsFade[399]<4&&endsFade[639]==0,"edge coverage");
   log.Add("symmetric feathered ends OK");
-  var space=themes.Find(t=>t.Name=="Singularidade").Source;
+  var space=themes.Find(t=>t.Name=="Kyoto").Source;
   var reference=Art.Render(space,2560,48,1,1,.75,.5,1);
   var expectedStrip=new byte[2560*48*4];reference.CopyPixels(expectedStrip,10240,0);
   foreach(int mode in new[]{0,3,4}){
@@ -550,7 +556,7 @@ partial class Barvy {
     Require(System.Linq.Enumerable.SequenceEqual(part,actualPart),"pan "+mode);
    }
   }
-  log.Add("Singularidade 75% repeat, alternate, ends and Cinema pan OK");
+  log.Add("Kyoto 75% repeat, alternate, ends and Cinema pan OK");
   var screen=new System.Drawing.Rectangle(0,0,2560,1440);
   for(int i=0;i<4;i++){
    var r=new Bar.RectPx{x=i==3?2512:0,y=i==0?1392:0,right=i==2?48:2560,bottom=i==1?48:1440};
@@ -692,7 +698,7 @@ partial class Barvy {
   log.Add("pressed and alert button backgrounds, dark detail and indicator OK");
   log.Add("1080 x 48 separator removed on 4 edges, static and moving OK");
   log.Add("4 edges x 6 patterns x 6 finishes OK");
-  foreach(string name in new[]{"Seigaiha","Circuito","Aurora","Horizonte"}){
+  foreach(string name in new[]{"Aurora","Horizonte"}){
    var scene=themes.Find(t=>t.Name==name).Copy();
    scene.Alpha=1;scene.Zoom=1;scene.X=scene.Y=.5;scene.Material=0;scene.Band=0;
    Require(scene.Source.PixelHeight==96,"Cinema source "+name);
@@ -733,7 +739,7 @@ partial class Barvy {
    var pixel=new byte[4];crop.CopyPixels(new Int32Rect(200,48,1,1),pixel,4,0);
    Require(pixel[pos==0?2:0]==255,"zoom and pan");
   }
-  var obs=themes.Find(t=>t.Name=="Obsidiana").Copy();obs.Alpha=1;
+  var obs=themes.Find(t=>t.Name=="Kyoto").Copy();obs.Alpha=1;
   foreach(int widthTest in new[]{720,1080,1366,1920,2560,3440,5120}){
    foreach(int barHeight in new[]{48,72,96}){
     var sample=obs.Render(widthTest,barHeight);
@@ -789,7 +795,7 @@ partial class Barvy {
     log.Add("window and navigation hover bounds OK");
     var scroll=E<System.Windows.Controls.ScrollViewer>("Scroll");
     var before=selected;
-    scroll.ScrollToBottom();root.UpdateLayout();Pump(80);root.UpdateLayout();
+    scroll.Height=200;root.UpdateLayout();scroll.ScrollToBottom();root.UpdateLayout();Pump(80);root.UpdateLayout();
     double pos=scroll.VerticalOffset;
     Require(pos>0,"scroll gallery");
     Func<System.Windows.Controls.Grid> lastCard=delegate{
@@ -802,18 +808,18 @@ partial class Barvy {
      root.UpdateLayout();Pump(200);root.UpdateLayout();
      Require(scroll.VerticalOffset==pos,"gallery moved "+pos+" to "+scroll.VerticalOffset);
     };
-    click(0);Require(selected.Name=="Origami"&&lastCard().Children.Count==3,"card preview");
+    click(0);Require(selected.Name=="Kyoto"&&lastCard().Children.Count==3,"card preview");
     var shot=new RenderTargetBitmap(1140,960,96,96,PixelFormats.Pbgra32);
     shot.Render(root);Art.Save(shot,"obj/card.png");
     if(measured){
      var displays=System.Windows.Forms.Screen.AllScreens;
      Require(cardActions.Children.Count==(displays.Length>1?2:1),"monitor actions");
-     click(1);Require(applied.Name=="Origami"&&lastCard().Children.Count==2,"card apply");
+     click(1);Require(applied.Name=="Kyoto"&&lastCard().Children.Count==2,"card apply");
      if(displays.Length>1){
       var first=DisplayId(displays[0]);var other=DisplayId(displays[1]);
       overrides[other]=themes[1].Copy();
       SwitchTarget(first,ScreenLabel(displays[0]));click(0);click(1);
-      Require(ForDisplay(first).Name=="Origami"&&ForDisplay(other).Name=="Circuito","independent monitors");
+      Require(ForDisplay(first).Name=="Kyoto"&&ForDisplay(other).Name=="Horizonte","independent monitors");
       overrides["offline"]=themes[0].Copy();click(0);click(2);
       Require(ForDisplay(first)==applied&&ForDisplay(other)==applied&&overrides.ContainsKey("offline"),"sync connected");
       overrides.Remove("offline");SwitchTarget(null,null);
@@ -839,7 +845,7 @@ partial class Barvy {
      Restore();
     }
     log.Add("Gallery selection and apply measured="+measured+" offset="+pos);
-    selected=before;Go(0);scroll.ScrollToTop();root.UpdateLayout();
+    scroll.Height=double.NaN;selected=before;Go(0);scroll.ScrollToTop();root.UpdateLayout();
    }
    var bmp=new RenderTargetBitmap(1140,960,96,96,PixelFormats.Pbgra32);
    bmp.Render(root);Art.Save(bmp,"obj/page"+p+".png");
@@ -884,7 +890,7 @@ partial class Barvy {
    Require(controls.Count>1,"controls");
    selected.Mode=0;
    if(Environment.GetEnvironmentVariable("BARVY_EDGE_QA")=="1"){
-    selected=themes.Find(t=>t.Name=="Sakura").Copy();
+    selected=themes.Find(t=>t.Name=="Kyoto").Copy();
     selected.Material=4;selected.Power=0;selected.Alpha=1;selected.Mode=5;
    }
    Watch();Apply();Pump(1300);Tick();

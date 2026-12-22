@@ -15,39 +15,6 @@ static partial class Art {
   var map=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
   map.Render(v);map.Freeze();return map;
  }
- public static BitmapSource Waves(){
-  return Draw(384,96,g=>{
-   g.DrawRectangle(B("#122949"),null,new Rect(0,0,384,96));
-   for(int j=0;j<6;j++)for(int i=-1;i<5;i++){
-    var p=new Point(i*96+(j%2)*48,j*24);
-    var ink=B(j%3==0?"#DCC99A":"#8FD3DD");
-    g.DrawEllipse(Grad(j%2==0?"#19577A":"#237593","#0D2146",90),new Pen(ink,2),p,48,48);
-    for(int r=7;r<48;r+=7)g.DrawEllipse(null,new Pen(ink,2),p,r,r);
-   }
-  });
- }
- public static BitmapSource Circuit(){
-  return Draw(768,96,g=>{
-   g.DrawRectangle(Grad("#11263D","#0B1126",90),null,new Rect(0,0,768,96));
-   for(int x=4;x<768;x+=12)for(int y=4;y<96;y+=12)g.DrawEllipse(B("#345074"),null,new Point(x,y),1,1);
-   var rng=new Random(31);
-   for(int j=0;j<2;j++){
-    if(j==1)g.PushTransform(new RotateTransform(180,384,48));
-    for(int k=0;k<2;k++)for(int i=0;i<4;i++){
-     double x=k*384+6+i*16,y=8+i*10;
-     var a=new Point(x,y+22);var b=new Point(x+22,y);
-     var c=new Point(x+205+rng.Next(64),y);var d=new Point(c.X+28,y+28);
-     var ink=B(i==1?"#53EDFF":i==3?"#AB93FF":"#386099");
-     var pen=new Pen(ink,2);
-     g.DrawLine(pen,a,b);g.DrawLine(pen,b,c);g.DrawLine(pen,c,d);
-     g.DrawEllipse(B("#0E1731"),pen,a,4,4);
-     g.DrawEllipse(ink,null,d,3,3);
-     g.DrawEllipse(B("#2549CAFF"),null,d,9,9);
-    }
-    if(j==1)g.Pop();
-   }
-  });
- }
  // Rasterize the vector scene at Cinema resolution before any fitting or effects.
  static BitmapSource Landscape(int scale,Action<DrawingContext> paint){
   return Draw(2560*scale,48*scale,g=>{

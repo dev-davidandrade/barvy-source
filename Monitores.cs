@@ -81,6 +81,8 @@ partial class Barvy {
     if(!nativeIcons){TaskListChanged();return;}
     foreach(var item in surfaces.Values)item.NextIcons=DateTime.UtcNow.AddMilliseconds(300);
    }
+   // Reordering items inside another app does not change taskbar stacking.
+   if(nativeIcons&&evt==0x8004&&hwnd!=IntPtr.Zero&&obj!=0&&!surfaces.ContainsKey(hwnd))return;
    if(queued)return;
    if(evt>=0x8000&&hwnd!=IntPtr.Zero&&!surfaces.ContainsKey(hwnd)&&evt!=0x8004)return;
    queued=true;

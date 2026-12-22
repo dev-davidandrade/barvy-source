@@ -29,33 +29,19 @@ static class Panorama {
   }
  }
  static void Main(){
-  foreach(string name in new[]{"space","tide","sakura","night","fire","koi","raijin","kyoto","hanabi","abismo","eclipse","nebula","vapor","carbon","obsidiana","ronin","origami"}){
-   var pixels=new byte[W*H*4];
-   using(var src=new Bitmap("Artes/"+name+".png")){
-    if(src.Width!=2172||src.Height!=724)throw new Exception(name);
-    if(name=="space"){
-     Blend(pixels,src,0,0,640,0);
-     Blend(pixels,src,1,524,1350,116);
-     Blend(pixels,src,2,1200,2050,150);
-     Blend(pixels,src,3,1910,2470,140);
-     Blend(pixels,src,0,2390,2560,80,1510,2150);
-    }else if(name=="eclipse"){
-     Blend(pixels,src,0,0,602,0);
-     Blend(pixels,src,1,530,1320,72);
-     Blend(pixels,src,2,1210,2000,110);
-     Blend(pixels,src,3,1900,2560,100);
-    }else{
-     Blend(pixels,src,0,0,650,0);
-     Blend(pixels,src,1,588,1330,62);
-     Blend(pixels,src,2,1260,1980,70);
-     Blend(pixels,src,3,1900,2560,80);
-    }
-   }
-   using(var strip=new Bitmap(W,H,PixelFormat.Format32bppArgb)){
-    var data=strip.LockBits(new Rectangle(0,0,W,H),ImageLockMode.WriteOnly,strip.PixelFormat);
-    Marshal.Copy(pixels,0,data.Scan0,pixels.Length);strip.UnlockBits(data);
-    strip.Save("obj/art-"+name+".png",ImageFormat.Png);
-   }
+  const string name="kyoto";
+  var pixels=new byte[W*H*4];
+  using(var src=new Bitmap("Artes/"+name+".png")){
+   if(src.Width!=2172||src.Height!=724)throw new Exception(name);
+   Blend(pixels,src,0,0,650,0);
+   Blend(pixels,src,1,588,1330,62);
+   Blend(pixels,src,2,1260,1980,70);
+   Blend(pixels,src,3,1900,2560,80);
+  }
+  using(var strip=new Bitmap(W,H,PixelFormat.Format32bppArgb)){
+   var data=strip.LockBits(new Rectangle(0,0,W,H),ImageLockMode.WriteOnly,strip.PixelFormat);
+   Marshal.Copy(pixels,0,data.Scan0,pixels.Length);strip.UnlockBits(data);
+   strip.Save("obj/art-"+name+".png",ImageFormat.Png);
   }
  }
 }

@@ -37,7 +37,8 @@ Source: "LICENSE.txt"; DestDir: "{app}"
 Source: "obj\Barvy.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"
 Source: "Fonts\OFL.txt"; DestDir: "{app}"
-Source: "Moldes\*.png"; DestDir: "{app}\Moldes"
+Source: "Moldes\Aurora.png"; DestDir: "{app}\Moldes"
+Source: "Moldes\Horizonte.png"; DestDir: "{app}\Moldes"
 
 [Icons]
 Name: "{userprograms}\Barvy"; Filename: "{app}\Barvy.exe"; WorkingDir: "{app}"

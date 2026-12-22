@@ -41,7 +41,7 @@ if($LASTEXITCODE){throw 'Ícone'}
 if($LASTEXITCODE){throw 'Compilador de panoramas'}
 & ./obj/Panorama.exe
 if($LASTEXITCODE){throw 'Panoramas'}
-foreach($art in 'space','tide','sakura','night','fire','koi','raijin','kyoto','hanabi','abismo','eclipse','nebula','vapor','carbon','obsidiana','ronin','origami'){$argsBase+="/resource:obj/art-$art.png,$art.png"}
+$argsBase+="/resource:obj/art-kyoto.png,kyoto.png"
 & ./Fonts/Embed.ps1 "obj/Barvy.g.resources"
 & "$net\csc.exe" @argsBase /target:winexe "/resource:obj/Barvy.g.resources,Barvy.g.resources" /platform:x64 /win32icon:Barvy.ico /resource:Central.xaml,Central.xaml /out:obj\Barvy.exe Barvy.cs TaskbarGlass.cs AppIcons.cs Escala.cs Estado.cs Monitores.cs Faixa.cs Dimensoes.cs Texturas.cs Temas.cs Barra.cs Arraste.cs Indicadores.cs Janelas.cs Icones.cs Composicao.cs Contraste.cs Testes.cs
 if($LASTEXITCODE){throw 'Compilação'}

@@ -11,14 +11,15 @@ using System.Reflection;
 using Microsoft.Win32;
 using System.Collections.Generic;
 
-[assembly: AssemblyVersion("0.8.17.0")]
-[assembly: AssemblyFileVersion("0.8.17.0")]
+[assembly: AssemblyVersion("0.8.18.0")]
+[assembly: AssemblyFileVersion("0.8.18.0")]
 [assembly: AssemblyProduct("Barvy")]
 [assembly: AssemblyCompany("David Daniel")]
 [assembly: AssemblyTitle("Barvy")]
 partial class Barvy {
  class Theme {
-  public string Name,FileName; public bool Mirror; public BitmapSource Source;
+  public string Name,FileName; public bool Mirror; Lazy<BitmapSource> source;
+  public BitmapSource Source {get{return source.Value;}}
   public int Material,BaseMode=1;
   public double Band,Transparency;
   public Color Custom=Color.FromRgb(16,35,58);
@@ -33,7 +34,7 @@ partial class Barvy {
   public IconStyle Icons=new IconStyle();
   Color? extracted;
   public Color ThemeAccent {get{if(Accent.HasValue)return Accent.Value;if(!extracted.HasValue)extracted=IconStyle.Accent(Source);return extracted.Value;}}
-  public void Replace(BitmapSource src){Source=src;sampled=null;extracted=null;}
+  public void Replace(BitmapSource src){source=new Lazy<BitmapSource>(()=>src);sampled=null;extracted=null;}
   public bool ThemeGlow;
   public Color? Accent;
   public int? ThumbnailX;
@@ -48,7 +49,8 @@ partial class Barvy {
   public Color Tint {get{return BaseColor.Value;}}
   public double Power=.55;
   public int Mode; public double Zoom=1,X=.5,Y=.5,Alpha=.9;
-  public Theme(string n,BitmapSource src,int mode){Name=n;Source=src;Mode=mode;}
+  public Theme(string n,BitmapSource src,int mode):this(n,()=>src,mode){}
+  public Theme(string n,Func<BitmapSource> load,int mode){Name=n;source=new Lazy<BitmapSource>(load);Mode=mode;}
   public Theme Copy(){var copy=(Theme)MemberwiseClone();copy.Icons=Icons.Copy();return copy;}
   public BitmapSource Render(int w,int h){return Art.Render(Source,w,h,Mode,Zoom,X,Y,Alpha);}
   public BitmapSource Pattern(int w,int h,int edge){
@@ -95,7 +97,15 @@ partial class Barvy {
  }
  DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(450)};
  T E<T>(string name) where T:class{return (T)win.FindName(name);}
- static Brush B(string c){return (Brush)new BrushConverter().ConvertFromString(c);}
+ static readonly Dictionary<string,Brush> palette=new Dictionary<string,Brush>();
+ static Brush B(string c){
+  Brush brush;
+  if(!palette.TryGetValue(c,out brush)){
+   brush=(Brush)new BrushConverter().ConvertFromString(c);
+   brush.Freeze();palette.Add(c,brush);
+  }
+  return brush;
+ }
  static TextBlock T(string s,int size=15,bool bold=false,string color="#F5F6FF"){
   return new TextBlock{Text=s,Foreground=B(color),FontSize=size,FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,
     VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
@@ -118,7 +128,9 @@ partial class Barvy {
    glyph.RenderTransform=new ScaleTransform(ratio,ratio);
   }
  }
+ bool deferCenter;
  void Refresh(bool redraw=true){
+  if(deferCenter)return;
   int added=PrimaryExtra(),w=width,h=height,edge=this.edge;
   if(targetId!=null)foreach(var surface in surfaces.Values)if(surface.Monitor==targetId){
    added=surface.Added;w=surface.Rect.W;h=surface.Rect.H;edge=surface.Rect.Side;break;
@@ -240,6 +252,7 @@ partial class Barvy {
   host.Children.Add(panel);
  }
  void Go(int dest,bool choosing=false){
+  if(deferCenter)return;
   bool keepGalleryOffset=page==0&&dest==0;
   var scroll=E<ScrollViewer>("Scroll");
   double offset=scroll.VerticalOffset;
@@ -256,7 +269,7 @@ partial class Barvy {
   nav.Children.Add(new Border{Height=1,Background=B("#43495C"),Margin=new Thickness(11,13,11,17)});
   Nav(nav,"\uE74E","Exportar PNG",Export,false);
   Nav(foot,"\uE946","Sobre",delegate{Go(2);},page==2);
-  var v=T("Protótipo 0.8.17",13,false,"#B6C1D7");v.Margin=new Thickness(50,0,0,0);foot.Children.Add(v);
+  var v=T("Protótipo 0.8.18",13,false,"#B6C1D7");v.Margin=new Thickness(50,0,0,0);foot.Children.Add(v);
   E<TextBlock>("TitleText").Text=new[]{"Temas","Ajustar imagem","Sobre o Barvy","Material da barra","Dimensões","Ícones"}[page];
   if(page==0)Gallery(choosing);else if(page==1)Adjust();else if(page==3)Materials();else if(page==4)SizePage();else if(page==5)IconsPage();else About();
   Refresh();
@@ -537,27 +550,9 @@ partial class Barvy {
   using(var ico=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location))
    E<Image>("Logo").Source=win.Icon=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(ico.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
   body=E<StackPanel>("Body");
-  themes.Add(new Theme("Seigaiha",Art.Waves(),0){Accent=Color.FromRgb(255,199,75)});
-  themes.Add(new Theme("Circuito",Art.Circuit(),0){Accent=Color.FromRgb(24,233,255)});
-  themes.Add(new Theme("Aurora",Art.Aurora(),1){Accent=Color.FromRgb(201,104,255)});
-  themes.Add(new Theme("Horizonte",Art.Mountains(),1){Accent=Color.FromRgb(255,118,89)});
-  themes.Add(new Theme("Maré",Art.Panorama("tide"),5){ThumbnailX=0,Accent=Color.FromRgb(255,94,60)});
-  themes.Add(new Theme("Sakura",Art.Panorama("sakura"),5){ThumbnailX=0,Accent=Color.FromRgb(255,94,155)});
-  themes.Add(new Theme("Singularidade",Art.Panorama("space"),5){ThumbnailX=2150,Accent=Color.FromRgb(255,158,47)});
-  themes.Add(new Theme("R34 · Meia-noite",Art.Panorama("night"),5){ThumbnailX=0,Accent=Color.FromRgb(72,137,255)});
-  themes.Add(new Theme("Homura",Art.Panorama("fire"),5){ThumbnailX=0,Accent=Color.FromRgb(255,94,16)});
-  themes.Add(new Theme("Koi",Art.Panorama("koi"),5){ThumbnailX=200,Accent=Color.FromRgb(255,102,59)});
-  themes.Add(new Theme("Raijin",Art.Panorama("raijin"),5){ThumbnailX=165,Accent=Color.FromRgb(255,186,55)});
-  themes.Add(new Theme("Kyoto",Art.Panorama("kyoto"),5){ThumbnailX=0,Accent=Color.FromRgb(255,140,68)});
-  themes.Add(new Theme("Hanabi",Art.Panorama("hanabi"),5){ThumbnailX=155,Accent=Color.FromRgb(255,82,122)});
-  themes.Add(new Theme("Abismo",Art.Panorama("abismo"),5){ThumbnailX=0,Accent=Color.FromRgb(57,206,255)});
-  themes.Add(new Theme("Eclipse",Art.Panorama("eclipse"),5){ThumbnailX=30,Accent=Color.FromRgb(255,210,155)});
-  themes.Add(new Theme("Nebulosa",Art.Panorama("nebula"),5){ThumbnailX=130,Accent=Color.FromRgb(37,229,218)});
-  themes.Add(new Theme("Vapor",Art.Panorama("vapor"),5){ThumbnailX=145,Accent=Color.FromRgb(255,65,169)});
-  themes.Add(new Theme("Carbono",Art.Panorama("carbon"),5){ThumbnailX=140,Accent=Color.FromRgb(64,166,255)});
-  themes.Add(new Theme("Obsidiana",Art.Panorama("obsidiana"),5){ThumbnailX=120,Accent=Color.FromRgb(255,68,15)});
-  themes.Add(new Theme("Rōnin",Art.Panorama("ronin"),5){ThumbnailX=145,Accent=Color.FromRgb(223,135,59)});
-  themes.Add(new Theme("Origami",Art.Panorama("origami"),5){ThumbnailX=140,Accent=Color.FromRgb(239,83,62)});
+  themes.Add(new Theme("Aurora",()=>Art.Aurora(),1){Accent=Color.FromRgb(201,104,255)});
+  themes.Add(new Theme("Horizonte",()=>Art.Mountains(),1){Accent=Color.FromRgb(255,118,89)});
+  themes.Add(new Theme("Kyoto",()=>Art.Panorama("kyoto"),5){ThumbnailX=0,Accent=Color.FromRgb(255,140,68)});
   selected=themes[0];
   foreach(string glyph in new[]{"\uE80F","\uE721","\uE8B7","\uE774","\uE790"}){
    var icon=Glyph(glyph);icon.HorizontalAlignment=HorizontalAlignment.Center;
@@ -597,7 +592,11 @@ partial class Barvy {
    glass.Dispose();CloseLayers();
   };
   Status("Escolha uma textura e aplique na barra.");
-  bool resume=!test&&LoadState();
+  deferCenter=minimized&&!test;
+  if(deferCenter)win.StateChanged+=delegate{
+   if(deferCenter&&win.WindowState!=WindowState.Minimized){deferCenter=false;Go(0);}
+  };
+  bool resume=!test&&(!File.Exists(profile)||LoadState());
   if(!test){if(resume)applied=selected.Copy();InitDisplays();}
   Tick();Go(0);
   timer.Tick+=delegate{Tick();};timer.Start();

@@ -13,11 +13,12 @@
 !/Fonts/Embed.ps1
 !/Moldes/
 /Moldes/*
-!/Moldes/*.png
+!/Moldes/Aurora.png
+!/Moldes/Horizonte.png
 !/Artes/
 /Artes/*
 !/Artes/Panorama.cs
-!/Artes/*.png
+!/Artes/kyoto.png
 /Artes/previa.png
 /Artes/colecao-0811.png
 !/Artes/prompts.md

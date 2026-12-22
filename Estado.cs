@@ -21,7 +21,11 @@ partial class Barvy {
  }
  Theme ReadStyle(XElement doc){
    var e=doc.Element("style");
-   var t=themes.Find(a=>(a.FileName??a.Name)==(string)e.Attribute("id"));
+   string key=(string)e.Attribute("id");
+   var t=themes.Find(a=>(a.FileName??a.Name)==key);
+   // Imported images have absolute paths. Only retired built-ins migrate to Aurora.
+   if(t==null&&!string.IsNullOrEmpty(key)&&!Path.IsPathRooted(key))
+    t=themes.Find(a=>a.FileName==null&&a.Name=="Aurora");
    if(t==null)return null;
    var copy=t.Copy();
    copy.Material=(int)e.Attribute("finish");copy.Mode=(int)e.Attribute("pattern");
@@ -103,7 +107,7 @@ partial class Barvy {
    }
    var copy=ReadStyle(doc);
    if(copy==null){Status("Imagem ausente. Escolha outra textura.");return false;}
-   themes[themes.FindIndex(a=>a.Source==copy.Source)]=selected=copy;
+   themes[themes.FindIndex(a=>(a.FileName??a.Name)==(copy.FileName??copy.Name))]=selected=copy;
    return (bool)doc.Attribute("active");
   }catch(Exception){Status("Perfil inválido. Escolha um novo tema.");return false;}
  }
