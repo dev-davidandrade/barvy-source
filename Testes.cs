@@ -474,6 +474,18 @@ partial class Barvy {
  }
  void Test(){
   timer.Stop();
+  CheckStudio();
+  win.ShowActivated=false;win.ShowInTaskbar=false;win.Show();
+  foreach(int n in new[]{6,7,8,0}){
+   appearance=1;Skin();Go(n);win.UpdateLayout();
+   Require(E<System.Windows.Controls.Button>("Import").IsVisible==(n==0),"page layout");
+   var shot=new System.Windows.Media.Imaging.RenderTargetBitmap((int)win.ActualWidth,(int)win.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+   shot.Render(win);Art.Save(shot,"obj/light"+n+".png");
+  }
+  appearance=0;Skin();Go(0);win.Hide();
+  var previousPath=profile;profile=Path.GetFullPath("obj/front-test.xml");
+  trayAction=2;Backup();Require((int)System.Xml.Linq.XElement.Load(BackupFile).Attribute("trayAction")==2,"backup settings");
+  trayAction=0;profile=previousPath;Go(0);
   Require(themes.Count==3&&selected.Name=="Aurora"&&themes[1].Name=="Horizonte"&&themes[2].Name=="Kyoto","starter themes");
   var legacy=new System.Xml.Linq.XElement("legacy");WriteStyle(legacy,selected);
   legacy.Element("style").SetAttributeValue("id","Retired");
@@ -1021,5 +1033,3 @@ partial class Barvy {
   CheckDimensions(log);File.WriteAllLines("obj/test.txt",log);
  }
 }
-
-

@@ -51,8 +51,9 @@ partial class Barvy {
    if(doc.Element("icons")==null&&!copy.ThemeGlow)copy.Icons.HoverInk=2;
    return copy;
  }
- void SaveState(){
-  if(testing)return;
+ void SaveState(){WriteProfile(false);}
+ void WriteProfile(bool required){
+  if(testing&&!required)return;
   try{
    Directory.CreateDirectory(Path.GetDirectoryName(profile));
    var doc=new XElement("barvy",new XAttribute("active",applied!=null));
@@ -60,6 +61,8 @@ partial class Barvy {
    foreach(var id in hidden)doc.Add(new XElement("hidden",id));
    foreach(var theme in themes)if(theme.FileName!=null)doc.Add(new XElement("image",theme.FileName));
    doc.SetAttributeValue("clockStrength",clockStrength);
+   doc.SetAttributeValue("appearance",appearance);doc.SetAttributeValue("trayAction",trayAction);
+   doc.SetAttributeValue("monthly",monthly);doc.SetAttributeValue("lastCheck",lastCheck);
    doc.SetAttributeValue("closeToTray",closeToTray);
    doc.SetAttributeValue("iconStrength",iconStrength);
    doc.SetAttributeValue("iconContrast",iconContrast);
@@ -71,7 +74,7 @@ partial class Barvy {
    }
    string tmp=profile+".tmp";doc.Save(tmp);
    if(File.Exists(profile))File.Replace(tmp,profile,null);else File.Move(tmp,profile);
-  }catch(Exception){Status("Não foi possível salvar o perfil local.");}
+  }catch(Exception){if(required)throw;Status("Não foi possível salvar o perfil local.");}
  }
  static double Scalar(XElement e,string key,double max=1){
   double v=(double)e.Attribute(key);
@@ -83,6 +86,9 @@ partial class Barvy {
   try{
    var doc=XElement.Load(profile);
    adaptiveContrast=(bool?)doc.Attribute("adaptiveContrast")??true;
+   appearance=Math.Max(0,Math.Min(2,(int?)doc.Attribute("appearance")??0));
+   trayAction=Math.Max(0,Math.Min(2,(int?)doc.Attribute("trayAction")??0));
+   monthly=(bool?)doc.Attribute("monthly")??false;lastCheck=(long?)doc.Attribute("lastCheck")??0;
    closeToTray=(bool?)doc.Attribute("closeToTray")??true;
    clockStrength=doc.Attribute("clockStrength")==null?1:Scalar(doc,"clockStrength",1.5);
    iconStrength=doc.Attribute("iconStrength")==null?1:Scalar(doc,"iconStrength",1.5);
@@ -92,7 +98,7 @@ partial class Barvy {
     string path=item.Value;
     try{
      if(!Path.IsPathRooted(path)||path.StartsWith(@"\\")||!File.Exists(path))continue;
-     themes.Insert(0,new Theme(Path.GetFileNameWithoutExtension(path),Art.Load(path),0){FileName=path});
+     themes.Insert(0,new Theme(Path.GetFileNameWithoutExtension(path),LoadTheme(path),IsPackage(path)?5:0){FileName=path});
     }catch(Exception){}
    }
    hidden.Clear();

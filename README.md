@@ -1,8 +1,10 @@
-# Barvy · Código-fonte
+﻿# Barvy · Código-fonte
 
 O Barvy personaliza a barra de tarefas do Windows 11 x64 com Aurora, Horizonte e Kyoto, imagens locais, efeitos e ajustes por monitor. [Downloads e prévias](https://github.com/dev-davidandrade/barvy).
 
-**Prévia 0.8.18.** O Barvy desenha a arte atrás dos botões nativos e usa o componente ExplorerTAP do TranslucentTB para tornar transparente o fundo da barra XAML do Windows 11. Feche o aplicativo TranslucentTB antes de testar. Se ele já estiver em execução, a central indica transparência externa.
+**Versão 1.0.0.** O Barvy desenha a arte atrás dos botões nativos e usa o componente ExplorerTAP do TranslucentTB para tornar transparente o fundo da barra XAML do Windows 11. Feche o aplicativo TranslucentTB antes de testar. Se ele já estiver em execução, a central indica transparência externa.
+
+[Guia de criação de temas no Estúdio](Guia.md) · Também disponível em Arquivo no Estúdio.
 
 ## Temas e atualização
 

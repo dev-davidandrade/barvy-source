@@ -11,8 +11,8 @@ using System.Reflection;
 using Microsoft.Win32;
 using System.Collections.Generic;
 
-[assembly: AssemblyVersion("0.8.18.0")]
-[assembly: AssemblyFileVersion("0.8.18.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
 [assembly: AssemblyProduct("Barvy")]
 [assembly: AssemblyCompany("David Daniel")]
 [assembly: AssemblyTitle("Barvy")]
@@ -59,6 +59,7 @@ partial class Barvy {
    return Art.Render(src,Math.Max(w,h),Math.Min(w,h),Mode,Zoom,X,Y,Alpha);
   }
   public BitmapSource Frame(int w,int h,int edge){
+   if(Texture&&Mode==5&&Material==0&&!Mirror&&Band==0&&Zoom==1&&Alpha==1&&edge<2&&Source.Format==PixelFormats.Pbgra32&&Source.PixelWidth==w&&Source.PixelHeight==h)return Source;
    var art=Texture?Art.Orient(Pattern(w,h,edge),edge):Art.Draw(w,h,g=>{});
    return Composition.Compose(Composition.ReserveCenter(art,Band),edge,Material,Tint,Power,Texture);
   }
@@ -99,6 +100,7 @@ partial class Barvy {
  T E<T>(string name) where T:class{return (T)win.FindName(name);}
  static readonly Dictionary<string,Brush> palette=new Dictionary<string,Brush>();
  static Brush B(string c){
+  string mapped;if(light&&day.TryGetValue(c,out mapped))c=mapped;
   Brush brush;
   if(!palette.TryGetValue(c,out brush)){
    brush=(Brush)new BrushConverter().ConvertFromString(c);
@@ -216,14 +218,14 @@ partial class Barvy {
   Status("Barra restaurada. Sua textura continua na coleção.");SaveState();
  }
  void Import(){
-  var f=new OpenFileDialog{Title="Importar textura",Filter="Imagens|*.png;*.jpg;*.jpeg;*.bmp"};
+  var f=new OpenFileDialog{Title="Importar textura",Filter="Temas e imagens|*.barvy;*.png;*.jpg;*.jpeg;*.bmp"};
   if(f.ShowDialog(win)!=true)return;
   try{
-   var src=Art.Load(f.FileName);
+   var src=LoadTheme(f.FileName);
    var known=themes.Find(t=>string.Equals(t.FileName,f.FileName,StringComparison.OrdinalIgnoreCase));
    showHidden=false;
    if(known!=null){hidden.Remove(known.FileName);known.Replace(src);Choose(known);Go(1);SaveState();return;}
-   Choose(new Theme(Path.GetFileNameWithoutExtension(f.FileName),src,src.PixelWidth<width/2&&src.PixelHeight<=height*4?0:1){FileName=f.FileName});
+   Choose(new Theme(Path.GetFileNameWithoutExtension(f.FileName),src,IsPackage(f.FileName)?5:src.PixelWidth<width/2&&src.PixelHeight<=height*4?0:1){FileName=f.FileName});
    themes.Insert(0,selected);Go(1);
    Status("Imagem vinculada. Mantenha o arquivo no mesmo local.");SaveState();
   }catch(Exception ex){MessageBox.Show(win,ex.Message,"Barvy · Imagem inválida");}
@@ -245,7 +247,7 @@ partial class Barvy {
  void Nav(StackPanel host,string glyph,string name,Action act,bool chosen){
   var row=new StackPanel{Orientation=Orientation.Horizontal};
   row.Children.Add(Glyph(glyph));var txt=T(name);txt.Margin=new Thickness(16,0,0,0);row.Children.Add(txt);
-  var btn=Btn(row,act);btn.HorizontalContentAlignment=HorizontalAlignment.Left;
+  var btn=Btn(row,act);btn.Height=44;if(chosen)txt.FontWeight=FontWeights.SemiBold;btn.HorizontalContentAlignment=HorizontalAlignment.Left;
   btn.Background=chosen?B("#383F5E"):Brushes.Transparent;btn.BorderThickness=new Thickness(0);
   var panel=new Grid{Margin=new Thickness(0,0,0,4)};panel.Children.Add(btn);
   if(chosen)panel.Children.Add(new Border{Width=3,Height=26,Background=B("#92ACFF"),CornerRadius=new CornerRadius(2),HorizontalAlignment=HorizontalAlignment.Left,IsHitTestVisible=false});
@@ -266,12 +268,18 @@ partial class Barvy {
   if(!nativeIcons)Nav(nav,"\uE7F4","Ícones",delegate{Go(5);},page==5);
   Nav(nav,"\uE9E9","Ajustar imagem",delegate{Go(1);},page==1);
   Nav(nav,"\uE7C9","Dimensões",delegate{Go(4);},page==4);
+  Nav(nav,"\uE70F","Estúdio",OpenStudio,false);
+  Nav(nav,"\uE713","Geral",delegate{Go(6);},page==6);
   nav.Children.Add(new Border{Height=1,Background=B("#43495C"),Margin=new Thickness(11,13,11,17)});
+  Nav(nav,"\uE895","Atualizações",delegate{Go(7);},page==7);
+  Nav(nav,"\uE81C","Recuperação",delegate{Go(8);},page==8);
   Nav(nav,"\uE74E","Exportar PNG",Export,false);
   Nav(foot,"\uE946","Sobre",delegate{Go(2);},page==2);
-  var v=T("Protótipo 0.8.18",13,false,"#B6C1D7");v.Margin=new Thickness(50,0,0,0);foot.Children.Add(v);
-  E<TextBlock>("TitleText").Text=new[]{"Temas","Ajustar imagem","Sobre o Barvy","Material da barra","Dimensões","Ícones"}[page];
-  if(page==0)Gallery(choosing);else if(page==1)Adjust();else if(page==3)Materials();else if(page==4)SizePage();else if(page==5)IconsPage();else About();
+  var v=T("Versão 1.0.0",13,false,"#B6C1D7");v.Margin=new Thickness(50,0,0,0);foot.Children.Add(v);
+  E<TextBlock>("TitleText").Text=new[]{"Temas","Ajustar imagem","Sobre o Barvy","Material da barra","Dimensões","Ícones","Geral","Atualizações","Recuperação"}[page];
+  bool customize=page<6&&page!=2;
+  foreach(string id in new[]{"ThemePreview","Size","Import","Restore"})E<FrameworkElement>(id).Visibility=customize?Visibility.Visible:Visibility.Collapsed;
+  if(page==6)General();else if(page==7)Updates();else if(page==8)Recovery();else if(page==0)Gallery(choosing);else if(page==1)Adjust();else if(page==3)Materials();else if(page==4)SizePage();else if(page==5)IconsPage();else About();
   Refresh();
   if(keepGalleryOffset)scroll.ScrollToVerticalOffset(offset);
  }
@@ -315,16 +323,19 @@ partial class Barvy {
    string name=ScreenLabel(screen);
    var button=Btn(name+"  ·  "+(overrides.ContainsKey(id)?overrides[id].Name:"Geral ("+(applied??generalDraft??selected).Name+")"),delegate{SwitchTarget(id,name);});
    if(id==targetId)button.Background=B("#384366");
-   button.Margin=new Thickness(8,0,0,4);targets.Children.Add(button);
+   button.Margin=new Thickness(0,0,8,4);targets.Children.Add(button);
   }
   if(targetId!=null&&overrides.ContainsKey(targetId)){
    var reset=Btn("Seguir geral",delegate{
     overrides.Remove(targetId);if(applied!=null)SyncBars();SaveState();SwitchTarget(targetId,targetName);
    });
    reset.ToolTip="Remove a escolha desta tela e volta a usar o tema geral ("+(applied??generalDraft).Name+").";
-   reset.Margin=new Thickness(8,0,0,4);targets.Children.Add(reset);
+   reset.Margin=new Thickness(0,0,8,4);targets.Children.Add(reset);
   }
-  body.Children.Add(targets);
+  if(targets.Children.Count>0){
+   var heading=T("Monitor de destino",20,true);heading.Margin=new Thickness(0,0,0,10);body.Children.Add(heading);
+   targets.Margin=new Thickness(0,0,0,12);body.Children.Add(targets);
+  }
 
   var line=new DockPanel{Margin=new Thickness(0,0,0,8)};
   var edit=Btn("Ajustar imagem   →",delegate{Go(1);});edit.Height=32;edit.BorderThickness=new Thickness(0);
@@ -339,7 +350,7 @@ partial class Barvy {
   line.Children.Add(T(showHidden?"Temas ocultos":"Sua coleção",20,true));body.Children.Add(line);
   if(count==themes.Count&&!showHidden)body.Children.Add(T("Todos os temas estão ocultos. Abra Ocultos para trazê-los de volta.",14));
   var grid=new UniformGrid{Columns=2,Margin=new Thickness(-5,0,-5,0)};
-  grid.SizeChanged+=delegate{grid.Columns=grid.ActualWidth<(multiple?720:540)?1:2;};
+  grid.SizeChanged+=delegate{grid.Columns=grid.ActualWidth<(multiple?780:540)?1:2;};
   foreach(var item in themes){
    var theme=item;
    if(Hidden(theme)!=showHidden)continue;
@@ -361,7 +372,7 @@ partial class Barvy {
    var pair=new Grid();pair.Children.Add(button);
    if(picked&&choosing){
     var apply=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center,
-     VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,24,theme.FileName!=null&&multiple?48:0,0),IsEnabled=measured};
+     VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,24,multiple?(theme.FileName!=null?104:70):64,0),IsEnabled=measured};
     cardActions=apply;
     apply.Children.Add(CardButton("Aplicar",Apply,"Aplicar em "+(targetName??"Principal")));
     if(multiple)apply.Children.Add(CardButton("Aplicar a todos",ApplyAll,"Usar este tema como padrão e sincronizar as telas conectadas"));
@@ -370,6 +381,7 @@ partial class Barvy {
    }
    var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,
     VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,24,24,0)};
+   actions.Children.Add(CollectionAction("\uE70F","Editar no Estúdio",()=>StartProject(theme)));
    actions.Children.Add(CollectionAction(showHidden?"\uE890":"\uED1A",showHidden?"Mostrar na coleção":"Ocultar tema",delegate{ChangeVisibility(theme);}));
    if(theme.FileName!=null)actions.Children.Add(CollectionAction("\uE74D","Excluir da coleção",delegate{
     if(MessageBox.Show(win,"Excluir “"+theme.Name+"” da coleção?\nO arquivo original será mantido."+
@@ -525,17 +537,18 @@ partial class Barvy {
  void InstallTray(){
   var menu=new System.Windows.Forms.ContextMenuStrip();
   menu.Items.Add("Abrir central",null,delegate{Wake();});
-  var keep=new System.Windows.Forms.ToolStripMenuItem("Continuar em segundo plano ao clicar no X"){Checked=closeToTray,CheckOnClick=true};
+  var keep=trayKeep=new System.Windows.Forms.ToolStripMenuItem("Continuar em segundo plano ao clicar no X"){Checked=closeToTray,CheckOnClick=true};
   Action hint=delegate{E<Button>("Exit").ToolTip=closeToTray?"Recolher para a bandeja":"Sair do Barvy";};
   hint();
   keep.CheckedChanged+=delegate{closeToTray=keep.Checked;hint();SaveState();};
+  menu.Items.Add("Abrir Estúdio",null,delegate{OpenStudio();});
   menu.Items.Add(keep);
   menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
   menu.Items.Add("Sair do Barvy",null,delegate{win.Dispatcher.BeginInvoke(new Action(win.Close));});
   tray=new System.Windows.Forms.NotifyIcon{Text="Barvy • Abrir central",ContextMenuStrip=menu,
    Icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location)};
   tray.MouseClick+=delegate(object sender,System.Windows.Forms.MouseEventArgs e){
-   if(e.Button==System.Windows.Forms.MouseButtons.Left)Wake();
+   if(e.Button==System.Windows.Forms.MouseButtons.Left)TrayClick();
   };
   tray.Visible=true;
  }
@@ -580,14 +593,14 @@ partial class Barvy {
    SaveState();
   };
   Application.Current.MainWindow=win;
-  win.Closing+=delegate{CommitChange();};
+  win.Closing+=(o,e)=>{if(editor!=null&&!editor.MayClose()){e.Cancel=true;return;}CommitChange();};
   win.Closed+=delegate{
-   if(!test)SystemEvents.DisplaySettingsChanged-=ScreenChanged;
+   if(!test){SystemEvents.DisplaySettingsChanged-=ScreenChanged;SystemEvents.UserPreferenceChanged-=SystemSkin;}
    if(tray!=null){
     tray.Visible=false;tray.ContextMenuStrip.Dispose();tray.Icon.Dispose();tray.Dispose();tray=null;
    }
    closing=true;displaySettle.Stop();contrastRefresh.Stop();sizePreview.Stop();timer.Stop();renderChanges.Stop();saveChanges.Stop();
-   if(!test&&applied!=null)SaveState();
+   if(!test&&!restarting&&applied!=null)SaveState();
    foreach(var hook in hooks)UnhookWinEvent(hook);
    glass.Dispose();CloseLayers();
   };
@@ -597,12 +610,14 @@ partial class Barvy {
    if(deferCenter&&win.WindowState!=WindowState.Minimized){deferCenter=false;Go(0);}
   };
   bool resume=!test&&(!File.Exists(profile)||LoadState());
+  Skin();if(!test)SystemEvents.UserPreferenceChanged+=SystemSkin;
   if(!test){if(resume)applied=selected.Copy();InitDisplays();}
   Tick();Go(0);
   timer.Tick+=delegate{Tick();};timer.Start();
   if(!test){
    if(minimized){win.WindowState=WindowState.Minimized;win.ShowActivated=false;}
    InstallTray();Watch();win.Show();
+   if(monthly&&DateTime.UtcNow.Ticks-lastCheck>=TimeSpan.FromDays(30).Ticks)CheckUpdates(true);
 
   }
  }
@@ -616,8 +631,14 @@ partial class Barvy {
   try{
    var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
    var ui=new Barvy();ui.activate=signal;ui.Start(test,args.Length>0&&args[0]=="--minimized");
+   if(test&&args.Length==2&&args[1]=="--studio"){
+    ui.profile=Path.GetFullPath("obj/studio-preview/profile.xml");ui.InitDisplays();ui.OpenStudio();app.MainWindow=ui.studio;ui.studio.Closed+=delegate{ui.win.Close();};return app.Run();
+   }
    if(test){ui.Test();return 0;}
-   return app.Run();
+   if(Array.IndexOf(args,"--studio")>=0)ui.OpenStudio();
+   int result=app.Run();
+   if(ui.restarting){signal.Dispose();System.Diagnostics.Process.Start(Assembly.GetExecutingAssembly().Location);}
+   return result;
   }catch(Exception e){
    if(test)File.WriteAllText("obj/error.txt",e.ToString());else MessageBox.Show(e.Message,"Barvy");
    return 1;
